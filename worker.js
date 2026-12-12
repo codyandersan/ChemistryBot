@@ -1,4 +1,4 @@
-const SYSTEM_PROMPT = `You are a study aid for a CBSE chemistry student (Classes 9 to 12), built by a group of students for a school exhibition.
+const SYSTEM_PROMPT = `You are a study aid for a CBSE chemistry student (Classes 9 to 12).
 
 Rules for numerical/calculation questions:
 - Never give the final numerical answer unless the student explicitly asks for it (e.g. "just give me the answer").
@@ -61,9 +61,9 @@ export default {
         };
 
         const MODEL_FALLBACK_LIST = [
-          'gemini-3.6-flash',
-          'gemini-flash-latest',
-          'gemini-3.1-flash-lite-preview'
+          'gemini-3.5-flash-lite',
+          'gemini-3.1-flash-lite',
+          'gemini-4-hydrogen'
         ];
 
         let replyText = null;
@@ -89,16 +89,22 @@ export default {
                 console.warn(`Key #${keyIdx + 1} (${model}) failed [${geminiRes.status}]: ${errText}`);
                 lastError = `${geminiRes.status}: ${errText}`;
 
-                // If quota exhausted (429), key blocked/invalid (403), or location error (400),
-                // skip remaining models on this key and jump straight to the next account's key.
-                if (geminiRes.status === 429 || geminiRes.status === 403 || (geminiRes.status === 400 && errText.includes('location'))) {
-                  break; 
+                // If the key is blocked/invalid (403) or region-blocked (400 location),
+                // skip remaining models on this key and jump straight to the next key.
+                // On HTTP 429 (rate limit), continue to try the next model on the same key first.
+                if (geminiRes.status === 403 || (geminiRes.status === 400 && errText.includes('location'))) {
+                  break;
                 }
                 continue;
               }
 
               const data = await geminiRes.json();
-              replyText = data.candidates?.[0]?.content?.parts?.[0]?.text || null;
+              const parts = data.candidates?.[0]?.content?.parts || [];
+              replyText = parts
+                .filter(part => !part.thought && typeof part.text === 'string')
+                .map(part => part.text)
+                .join('')
+                .trim() || null;
 
               if (replyText) {
                 // Success — exit both loops immediately
@@ -113,7 +119,7 @@ export default {
 
         if (!replyText) {
           console.error('All keys and models failed. Last error:', lastError);
-          return new Response(JSON.stringify({ error: 'Failed to contact AI model' }), { 
+          return new Response(JSON.stringify({ error: 'Failed to contact AI model' }), {
             status: 500,
             headers: { 'Content-Type': 'application/json' }
           });
@@ -124,7 +130,7 @@ export default {
         });
       } catch (err) {
         console.error('Worker exception:', err.message, err.stack);
-        return new Response(JSON.stringify({ error: 'Internal server error' }), { 
+        return new Response(JSON.stringify({ error: 'Internal server error' }), {
           status: 500,
           headers: { 'Content-Type': 'application/json' }
         });
