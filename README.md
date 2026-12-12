@@ -1,149 +1,132 @@
 # ChemBot
 
-A small chat website that helps CBSE students with chemistry doubts (NCERT, Classes 9 to 12).
+ChemBot is a chat website where CBSE students can ask their chemistry doubts (NCERT, Classes 9 to 12).
 
-You type a question, and ChemBot answers it using Google's Gemini AI. It is set up to behave like a study helper, not an answer machine.
+It uses Google's Gemini AI to answer. We have given it instructions so that it helps you study and doesn't just give away answers.
 
-> **Why this exists:** ChemBot was built for my school exhibition. The brief was a simple chemistry-based chatbot, and it had to be ready within about 4 hours. So it is intentionally small and simple. It is a thin layer on top of Gemini with a carefully written set of instructions that shapes how the AI behaves.
+We kept it simple on purpose. It is plain HTML, CSS and JavaScript, with no frameworks and no build step.
 
----
+## What it can do
 
-## What it does
-
-- **Explains theory** at NCERT level, in short, exam-friendly answers.
-- **Gives hints for numericals** instead of the final answer. It names the formula or concept, asks where you are stuck, and points out the exact step where your working went wrong. If you clearly ask for the answer, it will give it.
-- **Stays on syllabus.** If you ask about something outside NCERT chemistry (Classes 9 to 12), it politely says so and brings you back.
-- **Shows chemical formulas and equations properly**, like H₂SO₄ or ΔG, using LaTeX rendering.
-- Works well on phones, including when the on-screen keyboard opens.
-- Has an "About" page inside the app with credits.
-
----
+- **Theory questions:** gives short answers at NCERT level, the kind you can use in exams.
+- **Numericals:** gives a hint first. It tells you which formula or concept to use, asks where you are stuck, and points out the step where you went wrong. If you clearly ask for the answer, it will give it.
+- **Syllabus only:** if you ask something outside NCERT chemistry, it politely says no and brings you back to the topic.
+- **Formulas:** things like H₂SO₄ and ΔG show up properly (we used KaTeX for this).
+- **Works on phones:** on small screens the menu turns into a hamburger menu.
+- **Starter questions:** an empty chat shows 4 questions you can click.
+- **Copy and New chat:** every answer has a Copy button. New chat is turned off while a reply is loading.
+- **History:** your chats are saved in your browser, so you can open them again later (up to 20 messages per chat).
 
 ## How it works
 
-There are only two parts:
+There are two parts:
 
-1. **The website** (the `public/` folder). This is what students see and use.
-2. **The worker** (`worker.js`). This is a small server program that sits between the website and Gemini.
+1. **The website** (`public/` folder), which is what you see and use.
+2. **The worker** (`worker.js`), a small server program between the website and Gemini.
 
 ```
-  Student's browser            Cloudflare Worker              Google Gemini
- ┌─────────────────┐  POST   ┌──────────────────┐   POST    ┌──────────────┐
- │ index.html      │ ──────> │ worker.js        │ ────────> │ Gemini API   │
- │ chat.js         │ /api/   │ - adds the rules │           │              │
- │ style.css       │  chat   │   (system prompt)│ <──────── │              │
- │                 │ <────── │ - picks API key  │   reply   └──────────────┘
- └─────────────────┘  reply  │ - retries if fail│
-                             └──────────────────┘
+  Browser                 Cloudflare Worker            Google Gemini
+ ┌──────────────┐        ┌──────────────────┐        ┌────────────┐
+ │ index.html   │ ─────> │ worker.js        │ ─────> │ Gemini API │
+ │ chat.js      │  /api/ │ adds our rules   │        │            │
+ │ style.css    │ <───── │ picks an API key │ <───── │            │
+ └──────────────┘  chat  └──────────────────┘        └────────────┘
 ```
 
-**Why not call Gemini directly from the browser?** Because that would expose the secret API keys to anyone who opens the page. The worker keeps the keys hidden on the server side.
+**Why not call Gemini straight from the browser?** Then anyone who opens the page could see our API keys. The worker keeps them hidden.
 
-### The Flow of Control
+### What happens when you ask something
 
-1. The student types a question and presses Enter (or the send button).
-2. `chat.js` sends the question, plus the earlier messages of the conversation, to `/api/chat`.
-3. `worker.js` adds the **system prompt** (the rulebook for the AI, described below) and forwards everything to Gemini.
-4. Gemini replies, and the worker sends the text back.
-5. `chat.js` turns the reply into nicely formatted text and draws the math, then shows it in the chat.
+1. You type a question (or click a starter question) and press Enter or Send.
+2. `chat.js` sends it to `/api/chat`, along with up to 20 earlier messages so the bot remembers the conversation.
+3. `worker.js` adds the system prompt (our rules for the AI) and sends everything to Gemini.
+4. The worker takes Gemini's reply and sends it back.
+5. `chat.js` formats the reply, cleans it so nothing unsafe can run, draws the equations and saves the chat.
 
----
-
-## File structure
+## Files
 
 ```
 ChemistryBot/
-├── public/              ← Everything the student's browser loads
-│   ├── index.html       ← Page layout: header, chat area, input box, About page
-│   ├── style.css        ← All the styling (teal colour theme, chat bubbles, mobile fixes)
-│   └── chat.js          ← Chat logic that runs in the browser
-├── worker.js            ← The server side: talks to Gemini
-├── wrangler.toml        ← Cloudflare configuration (how to deploy)
-└── .gitignore           ← Keeps secrets and local files out of git
+├── public/
+│   ├── index.html     # the page: navbar, chat, History and About
+│   ├── style.css      # design and mobile layout
+│   └── chat.js        # everything that happens in the browser
+├── worker.js          # server code that talks to Gemini
+├── wrangler.toml      # Cloudflare settings
+└── .gitignore         # keeps secret files out of git
 ```
 
-### `public/index.html`
-The page itself. It has two screens inside one page: **Chat** and **About**. A small menu in the top right switches between them. It also loads three helper libraries from a CDN:
-- **marked**: turns Markdown (bold, lists) from the AI into HTML
-- **DOMPurify**: cleans that HTML so nothing unsafe can run
-- **KaTeX**: draws math and chemical formulas
+We used three libraries from a CDN:
 
-### `public/chat.js`
-Handles everything in the browser:
-- Sending messages and showing a "typing" animation while waiting
-- Keeping the **conversation history** in memory, so the AI remembers earlier messages
-- Rendering replies with Markdown + math
-- Switching between the Chat and About screens
-- Resizing the app properly on phones when the keyboard opens
-- Showing "Something went wrong — try again" if the request fails
+- **marked** to turn the AI's Markdown into HTML
+- **DOMPurify** to clean that HTML
+- **KaTeX** for formulas and equations
 
-### `public/style.css`
-Looks and layout: chat bubbles, the input box, the menu, the About page, and the mobile-friendly sizing.
+One problem with formulas is that the Markdown library can break them. So `chat.js` swaps the maths with placeholders first and puts it back afterwards.
 
-### `worker.js`
-The brain of the backend. It does three things:
+### When something fails
 
-1. **Holds the system prompt.** This is a block of instructions that tells Gemini how to behave: hints not answers for numericals, direct answers for theory, the exact NCERT chapters it may cover for each class, how to format formulas, and what to do with off-syllabus questions. **Most of ChemBot's personality lives here**, so this is the place to edit if you want to change how it behaves.
-2. **Receives chat requests** at `/api/chat` and sends them to Gemini.
-3. **Keeps going when things fail.** It can use up to 4 Gemini API keys and 3 different Gemini models. If one key runs out of quota or is blocked, it moves to the next key. If one model fails, it tries the next model. Only if everything fails does the student see an error. This was added so a single free-tier limit would not break the bot in the middle of an exhibition.
+The free API has limits, so the worker can use up to 4 API keys (`GEMINI_API_KEY` to `GEMINI_API_KEY_4`) and tries 3 models in this order:
 
-### `wrangler.toml`
-Tells Cloudflare the project name, that `worker.js` is the server code, and that the `public/` folder holds the website files.
+- `gemini-3.5-flash-lite`
+- `gemini-3.1-flash-lite`
+- `gemini-4-hydrogen`
 
----
+If a model hits its rate limit (error 429), it tries the next model with the same key, and then moves to the next key. If a key is invalid or blocked (403), or there is a location error (400), it goes straight to the next key.
 
 ## Running it yourself
 
-You will need a free [Cloudflare](https://cloudflare.com) account, Node.js, and at least one [Gemini API key](https://aistudio.google.com/apikey).
+You need a free [Cloudflare](https://cloudflare.com) account, Node.js and at least one [Gemini API key](https://aistudio.google.com/apikey).
 
-**1. Install dependencies and log in**
+**1. Install Wrangler and log in**
+
 ```bash
 npm install -g wrangler
 wrangler login
 ```
 
-**2. Add your API key for local testing.** Create a file named `.dev.vars` in the project root:
+**2. Add your key.** Make a file called `.dev.vars` in the main folder:
+
 ```
 GEMINI_API_KEY=your_key_here
 ```
-Optionally add `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3` and `GEMINI_API_KEY_4` as backups. Only the first is required.
 
-**3. Start it locally**
+You can also add `GEMINI_API_KEY_2`, `_3` and `_4` as backups. Only the first one is required.
+
+**3. Run it on your computer**
+
 ```bash
-wrangler dev
+npx wrangler dev
 ```
-Then open the address it prints.
 
-**4. Deploy**
+Open the address it shows.
+
+**4. Put it online**
+
 ```bash
-wrangler secret put GEMINI_API_KEY
-wrangler deploy
+npx wrangler secret put GEMINI_API_KEY
+npx wrangler deploy
 ```
-(Run `wrangler secret put` once for each key you want to use.)
+
+Run the `secret put` command once for each key.
+
+## Limitations
+
+- Chats are saved only on your device, so they don't show up on other devices.
+- There is no limit per user, so anyone with the link can use up our API quota.
+- The answer appears all at once, not word by word.
+- The bot is only *told* to stay on syllabus. It can still slip sometimes.
+- We haven't written automated tests.
+
+## Made by
+
+Class XII A1:
+
+- [Prakhar Aditya Tripathi](https://prakhartri.me)
+- Shreyansh Srivastava
+- Aditya Kumar
+- Parth Dubey
 
 ---
 
-## Known limitations
-
-Being upfront about what this version does not do:
-
-- **No memory between visits.** The conversation lives only in the browser tab. Refresh the page and it is gone.
-- **No usage limits per user.** Anyone with the link can send as many messages as the API quota allows.
-- **No streaming.** The reply appears all at once after Gemini finishes, not word by word.
-- **Syllabus control is only as strict as the prompt.** The AI is *told* to stay on syllabus, but it is not technically blocked from going off-topic.
-- **No automated tests.**
-
----
-
-## Ideas for the future
-
-- Stream replies word by word
-- Save chat history in the browser (`localStorage`)
-- Add per-user rate limiting
-- Add chapter-wise quick-start buttons
-- Support images, such as a photo of a numerical problem
-- Add tests for the worker's retry logic
-
----
-
-Powered by Gemini and hosted on Cloudflare Workers.
+Powered by Gemini, hosted on Cloudflare Workers.

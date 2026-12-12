@@ -13,60 +13,102 @@
 </head>
 <body>
   <div id="app">
-    <header>
-      <span class="app-name">ChemBot</span>
-      <button id="menu-btn" aria-label="Menu">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <line x1="3" y1="6" x2="21" y2="6"></line>
-          <line x1="3" y1="12" x2="21" y2="12"></line>
-          <line x1="3" y1="18" x2="21" y2="18"></line>
+    <header class="navbar">
+      <button id="brand-btn" class="app-name" type="button">ChemBot</button>
+
+      <nav class="desktop-nav" aria-label="Primary navigation">
+        <button class="nav-link new-chat-btn" type="button">New chat</button>
+        <button class="nav-link" data-view="history" type="button">History</button>
+        <button class="nav-link" data-view="about" type="button">About</button>
+      </nav>
+
+      <button id="menu-btn" aria-label="Menu" aria-expanded="false" type="button">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="4" y1="7" x2="20" y2="7"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="17" x2="20" y2="17"></line>
         </svg>
       </button>
-      <nav id="menu-dropdown" class="hidden">
-        <button class="menu-item" data-view="chat">Chat</button>
-        <button class="menu-item" data-view="about">About</button>
+
+      <nav id="menu-dropdown" class="hidden" aria-label="Mobile navigation">
+        <button class="menu-item new-chat-btn" type="button">New chat</button>
+        <button class="menu-item" data-view="chat" type="button">Chat</button>
+        <button class="menu-item" data-view="history" type="button">History</button>
+        <button class="menu-item" data-view="about" type="button">About</button>
       </nav>
     </header>
 
     <main id="chat-view">
       <div id="chat-container">
-        <div id="messages">
-          <div class="message assistant">Hi, I'm ChemBot. I can explain NCERT chemistry concepts (Classes 9 to 12), and for numericals I give hints and point out mistakes rather than just handing over the final answer. Ask me anything you're stuck on.</div>
+        <div class="chat-inner">
+          <div id="messages"></div>
+
+          <div id="starter-questions" class="starter-questions hidden">
+            <p class="starter-label">Try asking</p>
+            <div class="starter-grid">
+              <button class="starter-btn" type="button" data-question="Calculate the molarity of a solution containing 5 g of NaOH in 450 mL of solution.">
+                Calculate the molarity of 5 g NaOH in 450 mL of solution (Numerical)
+              </button>
+              <button class="starter-btn" type="button" data-question="Explain the difference between SN1 and SN2 reactions with an example.">
+                Difference between SN1 and SN2 reactions with an example
+              </button>
+              <button class="starter-btn" type="button" data-question="Why does H2O have a bent shape while CO2 is linear?">
+                Why does H₂O have a bent shape while CO₂ is linear?
+              </button>
+              <button class="starter-btn" type="button" data-question="Why should a magnesium ribbon be cleaned before burning in air?">
+                Why should a magnesium ribbon be cleaned before burning?
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <footer>
-        <div class="input-wrapper">
+      <div class="composer-wrap">
+        <div class="composer-pill">
           <textarea id="user-input" placeholder="Ask a chemistry question…" rows="1"></textarea>
-          <button id="send-btn" aria-label="Send">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="22" y1="2" x2="11" y2="13"></line>
-              <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          <button id="send-btn" aria-label="Send" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="19" x2="12" y2="5"></line>
+              <polyline points="5 12 12 5 19 12"></polyline>
             </svg>
           </button>
         </div>
-      </footer>
+      </div>
     </main>
 
-    <main id="about-view" class="hidden">
-      <div class="about-content">
-        <h2>About ChemBot</h2>
-        <p>This project is built as an exhibition of how AI can be integrated with class 12 chemistry study.</p>
+    <main id="history-view" class="page-view hidden">
+      <div class="page-content">
+        <div class="page-header-row">
+          <div>
+            <h2>Chat History</h2>
+            <p class="page-subtitle">Saved locally in your browser. Click any conversation to reopen it.</p>
+          </div>
+          <button id="clear-history-btn" class="text-danger-btn hidden" type="button">Clear all</button>
+        </div>
 
-        <h3>Ok ,but why this over ChatGPT or Gemini directly?</h3>
+        <div id="history-list" class="history-list"></div>
+      </div>
+    </main>
+
+    <main id="about-view" class="page-view hidden">
+      <div class="page-content">
+        <h2>About ChemBot</h2>
+        <p>We made ChemBot īto show how AI can help with Class 12 chemistry.</p>
+
+        <h3>Why not just use ChatGPT or Gemini?</h3>
         <ul>
-          <li><strong>Hints, not handouts.</strong> For numerical problems, ChemBot points you toward the right concept and points out where you have gone wrong instead of just giving you the final number to copy.</li>
-          <li><strong>Scoped to your syllabus.</strong> It only draws from the NCERT chemistry syllabus across Classes 9 to 12, so answers stay CBSE relevant instead of answering with unrelated concepts which are out of the scope of your syllabus.</li>
-          <li><strong>One job, no clutter.</strong> No signups, no unrelated features, just a focused space for chemistry doubts.</li>
-          <li><strong>Built by students, for students.</strong> Made specifically around how CBSE students like us actually get stuck, not as a general purpose assistant.</li>
+          <li><strong>It helps you solve it yourself.</strong> If you're stuck on a numerical, ChemBot gives you a hint about the concept and shows you where you slipped up. It won't just hand you the answer to copy.</li>
+          <li><strong>It sticks to your syllabus.</strong> It works from NCERT chemistry for Classes 9 to 12, so you don't get college-level stuff that you'll never need for your CBSE exams.</li>
+          <li><strong>It only does chemistry.</strong> You don't have to sign up, and there's nothing extra to distract you. Just ask your doubt.</li>
+          <li><strong>We are students too.</strong> We know where people usually get stuck in CBSE chemistry, because we get stuck there as well.</li>
         </ul>
 
         <h3>Credits</h3>
-        <p>A team of Class XII A1 including:</p>
+        <p>Made by students of Class XII A1:</p>
         <ul class="credits-list">
-          <li>Gyan Maurya</li>
           <li><a href="https://prakhartri.me" target="_blank" rel="noopener">Prakhar Aditya Tripathi</a></li>
-          <li>Devanshu Raj</li>
+          <li>Shreyansh Srivastava</li>
+          <li>Aditya Kumar</li>
           <li>Parth Dubey</li>
         </ul>
       </div>
